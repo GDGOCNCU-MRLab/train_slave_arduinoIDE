@@ -1,35 +1,41 @@
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_wifi.h>
+
+#define LED_PIN 2 // 大多數 ESP32 內建 LED 是 GPIO 2
 
 typedef struct struct_message {
-    char a[32];
-} message;
+  bool led;
+} struct_message;
 
-message myData;
+struct_message recvData;
 
-void OnDataRecv(const uint8_t * mac, const uint8_t *incomingData, int len) {
-  memcpy(&myData, incomingData, sizeof(myData));
-  Serial.print("Bytes received: ");
-  Serial.println(len);
-  Serial.print("Char: ");
-  Serial.println(myData.a);
-  
+// 符合 ESP32 Core 3.0+ 版本的 Callback
+void OnDataRecv(const esp_now_recv_info *info, const uint8_t *incomingData, int len) {
+  memcpy(&recvData, incomingData, sizeof(recvData));
+
+  // 根據收到的 true/false 控制燈號
+  digitalWrite(LED_PIN, recvData.led ? HIGH : LOW);
+
+  Serial.print("收到本地端指令：");
+  Serial.println(recvData.led ? "亮" : "暗");
 }
 
 void setup() {
-  // put your setup code here, to run once:
   Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  
   WiFi.mode(WIFI_STA);
+  esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE); // 必須與發送端一致
+
   if (esp_now_init() != ESP_OK) {
-    Serial.println("Error initializing ESP-NOW");
+    Serial.println("ESP-NOW 初始化失敗");
     return;
   }
-  esp_now_register_recv_cb(esp_now_recv_cb_t(OnDataRecv));
+
+  esp_now_register_recv_cb(OnDataRecv);
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-
-  // Note that since after recieving a message, the receive callback will be automaticlly triggered,
-  // so no need to write any code here in the loop.
+  // 保持空白即可
 }
