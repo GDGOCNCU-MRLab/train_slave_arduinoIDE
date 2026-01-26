@@ -3,9 +3,13 @@
 #include <esp_wifi.h>
 
 #define LED_PIN 2 // 大多數 ESP32 內建 LED 是 GPIO 2
+#define MOTOR_VCC 3
+#define MOTOR1_IN1 0
+#define MOTOR1_IN2 1
 
 typedef struct struct_message {
   bool led;
+  int motorSpeed;
 } struct_message;
 
 struct_message recvData;
@@ -16,6 +20,8 @@ void OnDataRecv(const esp_now_recv_info *info, const uint8_t *incomingData, int 
 
   // 根據收到的 true/false 控制燈號
   digitalWrite(LED_PIN, recvData.led ? HIGH : LOW);
+  
+  analogWrite(MOTOR_VCC, recvData.motorSpeed);
 
   Serial.print("收到本地端指令：");
   Serial.println(recvData.led ? "亮" : "暗");
@@ -34,8 +40,12 @@ void setup() {
   }
 
   esp_now_register_recv_cb(OnDataRecv);
+  
+  // 控制腳位暫定使馬達均前進（請將兩組控制腳位直接並聯到兩 pin）
+  pinMode(MOTOR1_IN1, INPUT_PULLUP);
+  pinMode(MOTOR1_IN2, INPUT);
 }
 
 void loop() {
-  // 保持空白即可
+  
 }
